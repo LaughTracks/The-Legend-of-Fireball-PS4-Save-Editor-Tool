@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legend of Fireball Save Editor</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101218;
+    --panel: #191d27;
+    --panel2: #222836;
+    --line: #343c4e;
+    --text: #f4f6fb;
+    --muted: #aeb7ca;
+    --accent: #ff9f1c;
+    --accent2: #ffbf69;
+    --good: #5ee09a;
+    --warn: #ffd166;
+    --bad: #ff6b6b;
+    --focus: #7db7ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(circle at top right, rgba(255,159,28,.12), transparent 34rem),
+      linear-gradient(180deg, #101218, #0b0d12);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .shell { max-width: 1120px; margin: 0 auto; padding: 28px 18px 44px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; margin-bottom: 18px;
+  }
+  h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.35rem); letter-spacing: -.03em; }
+  .subtitle { color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .badge {
+    border: 1px solid rgba(255,159,28,.45);
+    background: rgba(255,159,28,.11);
+    color: var(--accent2); border-radius: 999px;
+    padding: 7px 11px; font-size: .78rem; font-weight: 700;
+    white-space: nowrap;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(34,40,54,.96), rgba(25,29,39,.96));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.28);
+    padding: 18px;
+  }
+  .file-panel { margin-bottom: 16px; }
+  .file-row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+  }
+  .drop {
+    border: 1px dashed #566178; border-radius: 12px; padding: 15px;
+    background: rgba(255,255,255,.025);
+  }
+  .drop strong { display: block; margin-bottom: 4px; }
+  .file-meta { color: var(--muted); font-size: .88rem; word-break: break-all; }
+  input[type=file] { width: 100%; margin-top: 10px; }
+  .status {
+    margin-top: 12px; border-radius: 10px; padding: 10px 12px;
+    background: rgba(125,183,255,.08); color: var(--muted);
+    border: 1px solid rgba(125,183,255,.22); line-height: 1.4;
+  }
+  .status.good { color: var(--good); border-color: rgba(94,224,154,.35); background: rgba(94,224,154,.07); }
+  .status.warn { color: var(--warn); border-color: rgba(255,209,102,.35); background: rgba(255,209,102,.07); }
+  .status.bad { color: var(--bad); border-color: rgba(255,107,107,.38); background: rgba(255,107,107,.07); }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px;
+  }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header { align-items:flex-start; } }
+  .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+  .field {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(130px, 190px);
+    gap: 12px; align-items: center; margin: 11px 0;
+  }
+  .field label { font-weight: 650; }
+  .hint { color: var(--muted); font-size: .78rem; margin-top: 3px; line-height: 1.35; }
+  input[type=text], input[type=number], select {
+    width: 100%; border-radius: 9px; border: 1px solid #485268;
+    background: #10141d; color: var(--text); padding: 10px 11px;
+    font: inherit; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(125,183,255,.12); }
+  input:disabled, select:disabled { opacity: .55; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+  button {
+    appearance: none; border: 1px solid #515c73; border-radius: 9px;
+    background: #293145; color: var(--text); padding: 9px 12px;
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    border-color: #d87900; background: linear-gradient(180deg, #ffab2e, #e8890a);
+    color: #17110a;
+  }
+  button.danger { border-color: rgba(255,107,107,.55); color: #ffaaaa; }
+  .footer-actions {
+    display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    margin-top: 16px;
+  }
+  @media (max-width: 620px) { .footer-actions { align-items:stretch; flex-direction:column; } }
+  .note {
+    color: var(--muted); font-size: .82rem; line-height: 1.45; max-width: 700px;
+  }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--accent2); font-weight: 750; }
+  pre {
+    white-space: pre-wrap; word-break: break-word;
+    background: #0e1118; border: 1px solid var(--line);
+    padding: 12px; border-radius: 10px; color: #c9d3e8;
+    max-height: 280px; overflow: auto;
+  }
+  .timer-readout { margin-top: 5px; color: var(--accent2); font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <h1>Legend of Fireball Save Editor</h1>
+      <div class="subtitle">Edit known fields in a decrypted PS4 <code>memory.dat</code> save. Processing stays entirely in your browser.</div>
+    </div>
+    <div class="badge">v1.2 · local/offline</div>
+  </header>
+
+  <section class="panel file-panel">
+    <div class="file-row">
+      <div class="drop">
+        <strong>1. Load a decrypted save</strong>
+        <div class="file-meta" id="fileMeta">No file loaded. Your original file is never modified.</div>
+        <input id="fileInput" type="file" accept=".dat,application/octet-stream">
+      </div>
+      <button id="resetBtn" disabled>Reset values</button>
+    </div>
+    <div id="status" class="status">Choose a decrypted save file to begin.</div>
+  </section>
+
+  <main class="grid">
+    <section class="panel card">
+      <h2>Currency</h2>
+      <div class="field">
+        <div>
+          <label for="coins">Gold coins</label>
+          <div class="hint">Stored as an ASCII numeric string. Decimals are supported.</div>
+        </div>
+        <input id="coins" type="text" inputmode="decimal" disabled>
+      </div>
+      <div class="field">
+        <div>
+          <label for="gems">Gems</label>
+          <div class="hint">32-bit signed integer; maximum 2,147,483,647.</div>
+        </div>
+        <input id="gems" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="buttons">
+        <button data-preset="coins999b" disabled>999B coins</button>
+        <button data-preset="gems10m" disabled>10M gems</button>
+        <button data-preset="currencySafe" disabled>Common test values</button>
+      </div>
+    </section>
+
+    <section class="panel card">
+      <h2>Progression</h2>
+      <div class="field">
+        <div>
+          <label for="rank">Rank</label>
+          <div class="hint">Experimental above 100. The companion next-rank field is updated automatically.</div>
+        </div>
+        <input id="rank" type="number" min="1" max="2147483647" step="1" disabled>
+      </div>
+      <div class="buttons">
+        <button data-preset="rank100" disabled>Rank 100</button>
+        <button data-preset="rank5000" disabled>Rank 5000</button>
+      </div>
+    </section>
+
+    <section class="panel card">
+      <h2>Upgrade levels</h2>
+      <div class="field">
+        <label for="fireball">Fireball Power</label>
+        <input id="fireball" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="field">
+        <label for="superPower">Super Fireball Power</label>
+        <input id="superPower" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="field">
+        <div>
+          <label for="probability">Super Fireball Probability</label>
+          <div class="hint">Level 1000 corresponds to 100% in observed saves.</div>
+        </div>
+        <input id="probability" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="field">
+        <label for="stamina">Stamina</label>
+        <input id="stamina" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="field">
+        <label for="recovery">Stamina Recovery</label>
+        <input id="recovery" type="number" min="0" max="2147483647" step="1" disabled>
+      </div>
+      <div class="buttons">
+        <button data-preset="stats1000" disabled>Set all to 1000</button>
+      </div>
+    </section>
+
+    <section class="panel card">
+      <h2>Live booster countdowns</h2>
+      <div class="field">
+        <div>
+          <label for="timer">Set all three remaining timers</label>
+          <div class="hint">Edits the three live integer countdowns, measured in seconds.</div>
+          <div id="timerReadout" class="timer-readout"></div>
+        </div>
+        <input id="timer" type="number" min="1" max="2147483647" step="1" disabled>
+      </div>
+      <div class="field">
+        <label for="timerPreset">Preset</label>
+        <select id="timerPreset" disabled>
+          <option value="">Choose…</option>
+          <option value="300">5 minutes</option>
+          <option value="3600">1 hour</option>
+          <option value="86400">1 day</option>
+          <option value="2592000">30 days</option>
+          <option value="315360000">10 years (effective unlimited)</option>
+        </select>
+      </div>
+      <div class="hint">Activate the boosters at least once before editing so their countdown records exist in the save. The old 300.0 float is not the live timer and is no longer modified.</div>
+    </section>
+  </main>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="footer-actions">
+      <div class="note">
+        Save output remains the exact same byte length as the input. Known duplicate, cached, and live countdown fields are synchronized automatically. You must still re-encrypt/re-sign the edited file using your normal PS4 save workflow.
+      </div>
+      <button id="downloadBtn" class="primary" disabled>2. Download edited save</button>
+    </div>
+    <details>
+      <summary>Detection log and technical details</summary>
+      <pre id="log">No file loaded.</pre>
+    </details>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+const TYPE_INT = 1;
+const TYPE_FLOAT = 2;
+const TYPE_STRING = 3;
+const INT32_MAX = 2147483647;
+
+const FIELD_SPECS = {
+  coins:          { key: 0xB00D2DB5, type: TYPE_STRING, label: "Gold coins", required: true },
+  gems:           { key: 0x4863C09F, type: TYPE_INT,    label: "Gems", required: true },
+  rank:           { key: 0x5DEC40B5, type: TYPE_INT,    label: "Rank", required: true },
+  rankNext:       { key: 0xF8C06E1A, type: TYPE_INT,    label: "Next-rank cache", required: false },
+
+  fireball:       { key: 0xD718B83F, type: TYPE_INT,    label: "Fireball Power", required: true },
+  fireballCache:  { key: 0x1F6CB0DA, type: TYPE_STRING, label: "Fireball Power cache", required: false },
+
+  superPower:     { key: 0x26CAFE6B, type: TYPE_INT,    label: "Super Fireball Power", required: true },
+
+  probability:    { key: 0xC41FBFBC, type: TYPE_INT,    label: "Super Fireball Probability", required: true },
+  probability2:   { key: 0xF05E57E3, type: TYPE_INT,    label: "Probability duplicate", required: false },
+
+  stamina:        { key: 0x1FF7AF25, type: TYPE_INT,    label: "Stamina", required: true },
+  staminaAmount:  { key: 0x71795D20, type: TYPE_STRING, label: "Stamina amount cache", required: false },
+
+  recovery:       { key: 0x55FD0A02, type: TYPE_INT,    label: "Stamina Recovery", required: true },
+  recoveryCache:  { key: 0xDDC45745, type: TYPE_STRING, label: "Recovery cache", required: false },
+
+  timerFireball:  { key: 0x492D3CD1, type: TYPE_INT,    label: "Fireball Buff countdown", required: false },
+  timerA:         { key: 0x857848D4, type: TYPE_INT,    label: "Booster countdown A", required: false },
+  timerB:         { key: 0x90EF57DD, type: TYPE_INT,    label: "Booster countdown B", required: false },
+  legacyTimer:    { key: 0xFE17C0D7, type: TYPE_FLOAT,  label: "Legacy 300.0 field (not live)", required: false }
+};
+
+const INPUT_IDS = ["coins", "gems", "rank", "fireball", "superPower", "probability", "stamina", "recovery", "timer"];
+
+let loadedFile = null;
+let originalBytes = null;
+let records = {};
+let loadedValues = {};
+
+const $ = id => document.getElementById(id);
+const statusEl = $("status");
+const logEl = $("log");
+const fileMetaEl = $("fileMeta");
+const downloadBtn = $("downloadBtn");
+const resetBtn = $("resetBtn");
+
+function hex(n, width = 8) {
+  return "0x" + (n >>> 0).toString(16).toUpperCase().padStart(width, "0");
+}
+
+function setStatus(message, kind = "") {
+  statusEl.className = "status" + (kind ? " " + kind : "");
+  statusEl.textContent = message;
+}
+
+function setEditorEnabled(enabled) {
+  for (const id of INPUT_IDS) $(id).disabled = !enabled;
+  $("timerPreset").disabled = !enabled;
+  document.querySelectorAll("[data-preset]").forEach(b => b.disabled = !enabled);
+  downloadBtn.disabled = !enabled;
+  resetBtn.disabled = !enabled;
+}
+
+function findLastNonZero(bytes) {
+  for (let i = bytes.length - 1; i >= 0; i--) {
+    if (bytes[i] !== 0) return i;
+  }
+  return 0;
+}
+
+function keyBytesLE(key) {
+  const k = key >>> 0;
+  return [k & 255, (k >>> 8) & 255, (k >>> 16) & 255, (k >>> 24) & 255];
+}
+
+function findRecord(bytes, spec, scanEnd) {
+  const kb = keyBytesLE(spec.key);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const matches = [];
+
+  for (let i = 0; i + 12 <= scanEnd; i++) {
+    if (bytes[i] !== kb[0] || bytes[i+1] !== kb[1] || bytes[i+2] !== kb[2] || bytes[i+3] !== kb[3]) continue;
+    const type = view.getUint32(i + 4, true);
+    if (type !== spec.type) continue;
+
+    if (type === TYPE_STRING) {
+      if (i + 16 > bytes.length) continue;
+      const length = view.getUint32(i + 8, true);
+      if (length > 4096 || i + 16 + length > bytes.length) continue;
+    }
+    matches.push(i);
+  }
+
+  if (matches.length === 0) {
+    if (spec.required) throw new Error(`${spec.label}: field ${hex(spec.key)} was not found.`);
+    return null;
+  }
+  if (matches.length > 1) {
+    throw new Error(`${spec.label}: field ${hex(spec.key)} matched ${matches.length} records; edit is ambiguous.`);
+  }
+
+  const offset = matches[0];
+  const type = view.getUint32(offset + 4, true);
+  let value, length = null;
+
+  if (type === TYPE_INT) {
+    value = view.getInt32(offset + 8, true);
+  } else if (type === TYPE_FLOAT) {
+    value = view.getFloat32(offset + 8, true);
+  } else {
+    length = view.getUint32(offset + 8, true);
+    const reserved = view.getUint32(offset + 12, true);
+    if (reserved !== 0) throw new Error(`${spec.label}: unexpected string header.`);
+    const raw = bytes.slice(offset + 16, offset + 16 + length);
+    value = new TextDecoder("ascii", { fatal: true }).decode(raw);
+  }
+
+  return { ...spec, offset, value, length };
+}
+
+function detectRecords(bytes) {
+  const lastNonZero = findLastNonZero(bytes);
+  const scanEnd = Math.min(bytes.length, lastNonZero + 64);
+  const found = {};
+  const lines = [
+    `File size: ${bytes.length.toLocaleString()} bytes`,
+    `Last non-zero byte: ${hex(lastNonZero, 1)}`,
+    `Record scan limit: ${hex(scanEnd, 1)}`,
+    ""
+  ];
+
+  for (const [name, spec] of Object.entries(FIELD_SPECS)) {
+    const rec = findRecord(bytes, spec, scanEnd);
+    found[name] = rec;
+    if (rec) {
+      lines.push(`${spec.label.padEnd(29)} ${hex(rec.offset, 1)}  type=${rec.type}  value=${String(rec.value)}`);
+    } else {
+      lines.push(`${spec.label.padEnd(29)} not present (optional)`);
+    }
+  }
+
+  return { found, log: lines.join("\n") };
+}
+
+function resetForm() {
+  for (const [id, value] of Object.entries(loadedValues)) {
+    if ($(id)) $(id).value = value;
+  }
+  $("timerPreset").value = "";
+  updateTimerReadout();
+}
+
+function parseIntegerField(id, label, min, max) {
+  const raw = $(id).value.trim();
+  if (!/^-?\d+$/.test(raw)) throw new Error(`${label} must be a whole number.`);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new Error(`${label} must be between ${min.toLocaleString()} and ${max.toLocaleString()}.`);
+  }
+  return value;
+}
+
+function parseCoins() {
+  const value = $("coins").value.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(value)) {
+    throw new Error("Gold coins must contain only digits with an optional decimal point.");
+  }
+  if (value.length > 64) throw new Error("Gold coins value is too long; use no more than 64 characters.");
+  return value;
+}
+
+function parseTimer() {
+  const raw = $("timer").value.trim();
+  if (!/^\d+$/.test(raw)) throw new Error("Booster countdown must be a positive whole number.");
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1 || value > INT32_MAX) {
+    throw new Error(`Booster countdown must be between 1 and ${INT32_MAX.toLocaleString()} seconds.`);
+  }
+  return value;
+}
+
+function intBytes(value) {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setInt32(0, value, true);
+  return out;
+}
+
+function floatBytes(value) {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setFloat32(0, value, true);
+  return out;
+}
+
+function fullStringRecordReplacement(bytes, rec, text) {
+  const encoded = new TextEncoder().encode(text);
+  const replacement = new Uint8Array(16 + encoded.length);
+  replacement.set(bytes.slice(rec.offset, rec.offset + 16), 0);
+  new DataView(replacement.buffer).setUint32(8, encoded.length, true);
+  replacement.set(encoded, 16);
+  return {
+    start: rec.offset,
+    end: rec.offset + 16 + rec.length,
+    replacement,
+    label: rec.label
+  };
+}
+
+function fixedReplacement(rec, replacement) {
+  return {
+    start: rec.offset + 8,
+    end: rec.offset + 12,
+    replacement,
+    label: rec.label
+  };
+}
+
+function rebuild(bytes, operations) {
+  operations.sort((a, b) => a.start - b.start);
+
+  let previousEnd = 0;
+  let newLength = bytes.length;
+  for (const op of operations) {
+    if (op.start < previousEnd) throw new Error(`Overlapping edit near ${op.label}.`);
+    if (op.start < 0 || op.end > bytes.length || op.end < op.start) throw new Error(`Invalid edit range for ${op.label}.`);
+    newLength += op.replacement.length - (op.end - op.start);
+    previousEnd = op.end;
+  }
+
+  const expanded = new Uint8Array(newLength);
+  let src = 0;
+  let dst = 0;
+  for (const op of operations) {
+    expanded.set(bytes.slice(src, op.start), dst);
+    dst += op.start - src;
+    expanded.set(op.replacement, dst);
+    dst += op.replacement.length;
+    src = op.end;
+  }
+  expanded.set(bytes.slice(src), dst);
+
+  if (expanded.length === bytes.length) return expanded;
+
+  if (expanded.length > bytes.length) {
+    for (let i = bytes.length; i < expanded.length; i++) {
+      if (expanded[i] !== 0) {
+        throw new Error("The save cannot be resized safely because non-zero trailing data would be removed.");
+      }
+    }
+    return expanded.slice(0, bytes.length);
+  }
+
+  const padded = new Uint8Array(bytes.length);
+  padded.set(expanded);
+  return padded;
+}
+
+function buildEditedBytes() {
+  if (!originalBytes) throw new Error("Load a save first.");
+
+  const values = {
+    coins: parseCoins(),
+    gems: parseIntegerField("gems", "Gems", 0, INT32_MAX),
+    rank: parseIntegerField("rank", "Rank", 1, INT32_MAX),
+    fireball: parseIntegerField("fireball", "Fireball Power", 0, INT32_MAX),
+    superPower: parseIntegerField("superPower", "Super Fireball Power", 0, INT32_MAX),
+    probability: parseIntegerField("probability", "Super Fireball Probability", 0, INT32_MAX),
+    stamina: parseIntegerField("stamina", "Stamina", 0, INT32_MAX),
+    recovery: parseIntegerField("recovery", "Stamina Recovery", 0, INT32_MAX),
+    timer: parseTimer()
+  };
+
+  const ops = [];
+  const pushInt = (name, value) => { if (records[name]) ops.push(fixedReplacement(records[name], intBytes(value))); };
+  const pushFloat = (name, value) => { if (records[name]) ops.push(fixedReplacement(records[name], floatBytes(value))); };
+  const pushString = (name, value) => { if (records[name]) ops.push(fullStringRecordReplacement(originalBytes, records[name], value)); };
+
+  pushString("coins", values.coins);
+  pushInt("gems", values.gems);
+
+  pushInt("rank", values.rank);
+  pushInt("rankNext", Math.min(values.rank + 1, INT32_MAX));
+
+  pushInt("fireball", values.fireball);
+  pushString("fireballCache", String(values.fireball));
+
+  pushInt("superPower", values.superPower);
+
+  pushInt("probability", values.probability);
+  pushInt("probability2", values.probability);
+
+  pushInt("stamina", values.stamina);
+  pushString("staminaAmount", String(values.stamina * 10));
+
+  pushInt("recovery", values.recovery);
+  pushString("recoveryCache", String(values.recovery));
+
+  const liveTimerNames = ["timerFireball", "timerA", "timerB"];
+  const presentTimers = liveTimerNames.filter(name => records[name]);
+  if (presentTimers.length === 0) {
+    throw new Error("No live booster countdown records were found. Activate the boosters once, save the game, then load that decrypted save.");
+  }
+  for (const name of presentTimers) pushInt(name, values.timer);
+
+  return { bytes: rebuild(originalBytes, ops), values, operationCount: ops.length };
+}
+
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const units = [
+    ["year", 31536000],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+    ["second", 1]
+  ];
+  for (const [name, size] of units) {
+    if (seconds >= size) {
+      const amount = seconds / size;
+      const shown = amount >= 100 ? Math.round(amount).toLocaleString() : Number(amount.toFixed(2)).toLocaleString();
+      return `≈ ${shown} ${name}${amount === 1 ? "" : "s"}`;
+    }
+  }
+  return "";
+}
+
+function updateTimerReadout() {
+  $("timerReadout").textContent = formatDuration(Number($("timer").value));
+}
+
+async function handleFile(file) {
+  setEditorEnabled(false);
+  setStatus("Reading and validating the save…");
+  logEl.textContent = "Scanning known field identifiers…";
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 1024) throw new Error("The selected file is too small to be a valid save.");
+
+    const result = detectRecords(bytes);
+    loadedFile = file;
+    originalBytes = bytes;
+    records = result.found;
+
+    const liveTimerRecords = ["timerFireball", "timerA", "timerB"]
+      .map(name => records[name])
+      .filter(Boolean);
+    const detectedTimerValues = liveTimerRecords.map(rec => rec.value);
+
+    loadedValues = {
+      coins: records.coins.value,
+      gems: records.gems.value,
+      rank: records.rank.value,
+      fireball: records.fireball.value,
+      superPower: records.superPower.value,
+      probability: records.probability.value,
+      stamina: records.stamina.value,
+      recovery: records.recovery.value,
+      timer: detectedTimerValues.length ? Math.min(...detectedTimerValues) : 300
+    };
+
+    resetForm();
+    fileMetaEl.textContent = `${file.name} · ${bytes.length.toLocaleString()} bytes`;
+    logEl.textContent = result.log;
+    setEditorEnabled(true);
+
+    const timerCount = ["timerFireball", "timerA", "timerB"].filter(name => records[name]).length;
+    if (timerCount === 0) {
+      $("timer").disabled = true;
+      $("timerPreset").disabled = true;
+      setStatus("Save loaded, but no live booster countdown records were found. Activate the boosters once, save, and load the new decrypted save.", "warn");
+    } else if (timerCount < 3) {
+      setStatus(`Save loaded. ${timerCount} of 3 live booster countdown records were found and will be edited.`, "warn");
+    } else {
+      setStatus("Save loaded successfully. All three live booster countdowns were detected.", "good");
+    }
+  } catch (err) {
+    loadedFile = null;
+    originalBytes = null;
+    records = {};
+    loadedValues = {};
+    fileMetaEl.textContent = "No valid file loaded.";
+    logEl.textContent = String(err && err.stack ? err.stack : err);
+    setStatus(err.message || String(err), "bad");
+  }
+}
+
+function downloadEdited() {
+  try {
+    const result = buildEditedBytes();
+    const blob = new Blob([result.bytes], { type: "application/octet-stream" });
+    const base = loadedFile.name.replace(/\.dat$/i, "");
+    const filename = `${base}_edited.dat`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`Edited save downloaded as ${filename}. ${result.operationCount} synchronized field edits applied.`, "good");
+  } catch (err) {
+    setStatus(err.message || String(err), "bad");
+  }
+}
+
+$("fileInput").addEventListener("change", event => {
+  const file = event.target.files && event.target.files[0];
+  if (file) handleFile(file);
+});
+
+resetBtn.addEventListener("click", () => {
+  resetForm();
+  setStatus("Form values reset to the loaded save.", "good");
+});
+
+downloadBtn.addEventListener("click", downloadEdited);
+
+$("timer").addEventListener("input", updateTimerReadout);
+$("timerPreset").addEventListener("change", event => {
+  if (event.target.value) {
+    $("timer").value = event.target.value;
+    updateTimerReadout();
+  }
+});
+
+document.querySelectorAll("[data-preset]").forEach(button => {
+  button.addEventListener("click", () => {
+    switch (button.dataset.preset) {
+      case "coins999b":
+        $("coins").value = "999000000000";
+        break;
+      case "gems10m":
+        $("gems").value = "10000000";
+        break;
+      case "currencySafe":
+        $("coins").value = "999000000000";
+        $("gems").value = "10000000";
+        break;
+      case "rank100":
+        $("rank").value = "100";
+        break;
+      case "rank5000":
+        $("rank").value = "5000";
+        break;
+      case "stats1000":
+        for (const id of ["fireball", "superPower", "probability", "stamina", "recovery"]) {
+          $(id).value = "1000";
+        }
+        break;
+    }
+  });
+});
+
+setEditorEnabled(false);
+</script>
+</body>
+</html>
